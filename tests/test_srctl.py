@@ -9,8 +9,12 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import subprocess
+import sys
 import unittest
 from contextlib import redirect_stdout, redirect_stderr
+from pathlib import Path
 from unittest import mock
 
 from srv6_mrc.cli import srctl
@@ -276,6 +280,25 @@ class TestRun(unittest.TestCase):
         self.assertEqual(rc, 0)
         argv = m.call_args[0][0]
         self.assertNotIn("--transport", argv)
+
+
+class TestTopologyAutoDetect(unittest.TestCase):
+    def test_scenario_path_selects_topology_at_import(self):
+        # Fresh interpreter: the test process has already imported
+        # srv6_mrc.topo with SRV6_TOPO pinned by tests/__init__.py.
+        repo = Path(__file__).resolve().parents[1]
+        scen = repo / "topologies" / "2p-4x8" / "scenarios" / "green-mrc-baseline.yaml"
+        env = {k: v for k, v in os.environ.items() if k != "SRV6_TOPO"}
+        code = (
+            "import sys; sys.argv = ['srctl', 'run', sys.argv[1]]\n"
+            "import srv6_mrc.cli.srctl as s\n"
+            "print(s._topo.NUM_PLANES)"
+        )
+        res = subprocess.run(
+            [sys.executable, "-c", code, str(scen)],
+            cwd=repo, env=env, capture_output=True, text=True, check=True,
+        )
+        self.assertEqual(res.stdout.strip(), "2")
 
 
 if __name__ == "__main__":
