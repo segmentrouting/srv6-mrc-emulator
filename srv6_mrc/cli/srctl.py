@@ -44,9 +44,6 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable
 
-from srv6_mrc import fault as fault_module
-from srv6_mrc.netem import Netem, Fault as NetemFault
-
 
 def _infer_srv6_topo_from_argv() -> None:
     """Set SRV6_TOPO before importing srv6_mrc.topo. Idempotent: does
@@ -178,6 +175,9 @@ def _select_topo_by_host_sentinel(topos_dir: Path) -> None:
 
 _infer_srv6_topo_from_argv()
 
+# These import srv6_mrc.topo, so they must come after SRV6_TOPO is set.
+from srv6_mrc import fault as fault_module
+from srv6_mrc.netem import Netem, Fault as NetemFault
 from srv6_mrc import topo as _topo
 
 
